@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trạm Thám Hiểm Tỉ Số Phần Trăm</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #022c22; /* dark green jungle */
+            background-image: radial-gradient(#064e3b 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+
+        .screen { display: none; animation: fadeIn 0.4s ease-out; }
+        .screen.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .option-card {
+            transition: all 0.2s ease;
+        }
+        
+        input[type="radio"]:checked + .option-card {
+            background-color: #ecfdf5;
+            border-color: #10b981;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+
+        input[type="radio"]:checked + .option-card .check-icon {
+            opacity: 1;
+            transform: scale(1);
+            color: #10b981;
+        }
+
+        .check-icon {
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.2s ease;
+        }
+
+        /* Jungle pattern */
+        .jungle-bg {
+            background-color: #f8fafc;
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 20.5V18H0v-2h20v-2H0v-2h20v-2H0V8h20V6H0V4h20V2H0V0h22v20h2V0h2v20h2V0h2v20h2V0h2v20h2v2H20v-1.5zM0 20h2v20H0V20zm4 0h2v20H4V20zm4 0h2v20H8V20zm4 0h2v20h-2V20zm4 0h2v20h-2V20zm4 4h20v2H20v-2zm0 4h20v2H20v-2zm0 4h20v2H20v-2zm0 4h20v2H20v-2z' fill='%23d1fae5' fill-opacity='0.4' fill-rule='evenodd'/%3E%3C/svg%3E");
+        }
+        
+        .progress-bar-fill {
+            transition: width 0.3s ease;
+        }
+
+        /* Math fraction style */
+        .math-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 4px;
+            line-height: 1.1;
+        }
+        .math-frac .num {
+            border-bottom: 2px solid currentColor;
+            padding: 0 2px;
+        }
+        .math-frac .den {
+            padding: 0 2px;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <div class="min-h-screen flex items-center justify-center p-4 sm:p-8">
+        <div class="bg-white w-full max-w-4xl mx-auto rounded-[2rem] shadow-[0_20px_60px_rgba(0,0,0,0.6)] overflow-hidden relative flex flex-col border-4 border-emerald-900">
+            
+            <!-- HEADER CHUNG -->
+            <div id="main-header" class="bg-emerald-900 p-4 sm:p-6 border-b-4 border-emerald-950 relative z-10 hidden">
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+                    
+                    <!-- Player Info -->
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <div class="bg-emerald-800 px-4 py-2 rounded-xl flex items-center gap-2 border border-emerald-700 w-full sm:w-auto shadow-inner">
+                            <i class="ph-fill ph-user-circle text-emerald-300 text-2xl"></i>
+                            <span id="display-name" class="font-bold text-white text-lg truncate max-w-[150px]">Nhà thám hiểm</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Title -->
+                    <h1 class="text-2xl font-black text-amber-400 drop-shadow-md hidden md:block">TRẠM THỬ THÁCH</h1>
+
+                    <!-- Stats (Score & Timer) -->
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <div id="score-box" class="bg-amber-500/20 px-4 py-2 rounded-xl border border-amber-500/50 flex items-center gap-2 shadow-inner w-full sm:w-auto justify-center transition-all duration-300">
+                            <i class="ph-fill ph-star text-amber-400 text-2xl drop-shadow-md"></i>
+                            <span id="score" class="font-black text-amber-400 text-2xl min-w-[3rem] text-center">0</span>
+                        </div>
+                        <div id="timer-box" class="bg-rose-500/20 px-4 py-2 rounded-xl border border-rose-500/50 flex items-center gap-2 shadow-inner w-full sm:w-auto justify-center transition-all duration-300">
+                            <i class="ph-fill ph-timer text-rose-400 text-2xl drop-shadow-md"></i>
+                            <span id="timer" class="font-black text-rose-400 text-2xl font-mono min-w-[4rem] text-center tracking-wider">15:00</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="mt-4 bg-emerald-950 h-3 rounded-full overflow-hidden border border-emerald-800">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-amber-300 progress-bar-fill relative" style="width: 0%">
+                        <div class="absolute inset-0 bg-white/20 w-full" style="background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255,255,255,0.2) 10px, rgba(255,255,255,0.2) 20px);"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 sm:p-10 min-h-[500px] flex flex-col justify-center relative jungle-bg" id="main-content">
+                
+                <!-- SCREEN 1: WELCOME -->
+                <div id="screen-welcome" class="screen active text-center max-w-2xl mx-auto">
+                    <div class="relative inline-block mb-6">
+                        <div class="absolute inset-0 bg-emerald-400 blur-2xl opacity-40 rounded-full animate-pulse"></div>
+                        <i class="ph-duotone ph-compass text-[7rem] text-emerald-600 relative z-10 drop-shadow-lg"></i>
+                    </div>
+                    <h2 class="text-4xl font-black text-emerald-900 mb-4 uppercase tracking-tight">Trạm Thám Hiểm Cổ Đại</h2>
+                    <p class="text-slate-600 mb-8 text-lg font-medium leading-relaxed">
+                        Chào mừng Nhà thám hiểm kiến thức! Bạn có <span class="font-bold text-rose-600 bg-rose-100 px-2 py-0.5 rounded">15 phút</span> để giải mã 15 bức màn bí ẩn về <span class="font-bold text-emerald-700">Hai bài toán Tỉ số phần trăm</span>. Hãy cẩn thận, mỗi lần đoán sai năng lượng (điểm) sẽ bị giảm sút!
+                    </p>
+                    <div class="space-y-4 max-w-md mx-auto">
+                        <input type="text" id="player-name" placeholder="Nhập tên của bạn..." class="w-full px-6 py-4 border-2 border-emerald-200 rounded-2xl focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 font-bold text-xl text-center shadow-inner text-emerald-900 placeholder-emerald-300 transition-all">
+                        <button onclick="startGame()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xl py-4 px-6 rounded-2xl shadow-[0_6px_0_rgb(4,120,87)] active:shadow-[0_0px_0_rgb(4,120,87)] active:translate-y-1.5 transition-all uppercase tracking-wide">
+                            Bắt đầu hành trình
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SCREEN 1.5: THEORY (BẢN ĐỒ KIẾN THỨC) -->
+                <div id="screen-theory" class="screen max-w-3xl mx-auto w-full">
+                    <div class="text-center mb-6">
+                        <div class="inline-block bg-amber-100 p-4 rounded-full mb-3 shadow-md border-2 border-amber-200">
+                            <i class="ph-duotone ph-scroll text-5xl text-amber-700"></i>
+                        </div>
+                        <h2 class="text-3xl font-extrabold text-slate-800">Bản Đồ Kiến Thức</h2>
+                    </div>
+                    
+                    <div class="bg-amber-50 p-6 sm:p-8 rounded-2xl border-4 border-amber-200 mb-8 relative overflow-hidden shadow-lg">
+                        <div class="absolute top-0 right-0 w-16 h-16 bg-amber-200 rounded-bl-[3rem] opacity-50"></div>
+                        
+                        <p class="text-slate-700 text-lg sm:text-xl mb-6 font-bold italic text-center text-amber-900/80">
+                            "Hãy khắc ghi những công thức này trước khi bước vào trạm thử thách:"
+                        </p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Dạng 1 -->
+                            <div class="bg-white p-5 rounded-xl border-2 border-amber-100 shadow-sm flex flex-col justify-between hover:border-amber-300 transition-colors">
+                                <div>
+                                    <h3 class="font-bold text-amber-700 mb-2 flex items-center gap-2 text-lg sm:text-xl border-b border-amber-100 pb-2">
+                                        <i class="ph-fill ph-magnifying-glass text-2xl"></i> 1. Tìm giá trị %
+                                    </h3>
+                                    <p class="text-slate-600 font-medium mb-3 text-sm sm:text-base">Muốn tìm <b class="text-amber-600">m%</b> của số <b>a</b>, ta tính:</p>
+                                </div>
+                                <div class="text-center bg-amber-50 py-3 rounded-lg border border-amber-100 flex items-center justify-center">
+                                    <span class="font-black text-amber-700 text-xl">a × <span class="math-frac"><span class="num">m</span><span class="den">100</span></span></span>
+                                </div>
+                            </div>
+
+                            <!-- Dạng 2 -->
+                            <div class="bg-white p-5 rounded-xl border-2 border-rose-100 shadow-sm flex flex-col justify-between hover:border-rose-300 transition-colors">
+                                <div>
+                                    <h3 class="font-bold text-rose-700 mb-2 flex items-center gap-2 text-lg sm:text-xl border-b border-rose-100 pb-2">
+                                        <i class="ph-fill ph-target text-2xl"></i> 2. Tìm số ban đầu
+                                    </h3>
+                                    <p class="text-slate-600 font-medium mb-3 text-sm sm:text-base">Muốn tìm một số khi biết <b class="text-rose-600">m%</b> của nó là <b>a</b>, ta tính:</p>
+                                </div>
+                                <div class="text-center bg-rose-50 py-3 rounded-lg border border-rose-100 flex items-center justify-center">
+                                    <span class="font-black text-rose-700 text-xl">a : <span class="math-frac"><span class="num">m</span><span class="den">100</span></span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="startQuiz()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xl sm:text-2xl py-4 px-6 rounded-2xl shadow-[0_6px_0_rgb(4,120,87)] active:shadow-[0_0px_0_rgb(4,120,87)] active:translate-y-1.5 transition-all uppercase tracking-wide">
+                        Đã Ghi Nhớ! Mở Trạm
+                    </button>
+                </div>
+
+                <!-- SCREEN 2: GAMEPLAY -->
+                <div id="screen-game" class="screen max-w-3xl mx-auto w-full">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="bg-amber-100 text-amber-800 font-black px-3 py-1 rounded-lg text-sm tracking-widest uppercase border border-amber-200 shadow-sm" id="question-counter">Thử thách 1/15</span>
+                            <div id="hint-badge" class="hidden bg-blue-100 text-blue-700 font-bold px-3 py-1 rounded-lg text-sm border border-blue-200 items-center gap-1">
+                                <i class="ph-fill ph-lightbulb text-amber-500"></i> Đã mở gợi ý
+                            </div>
+                        </div>
+                        <button id="use-hint-btn" onclick="useHint()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold py-2 px-4 rounded-xl border-2 border-blue-200 transition-all text-sm flex items-center gap-2 shadow-sm">
+                            <i class="ph-fill ph-lifebuoy text-lg"></i> Cần gợi ý? (-20đ)
+                        </button>
+                    </div>
+                    
+                    <!-- Question Box -->
+                    <div class="bg-white p-6 sm:p-8 rounded-2xl border-4 border-emerald-100 shadow-lg mb-6 relative">
+                        <i class="ph-fill ph-quotes text-4xl absolute top-4 left-4 text-emerald-50"></i>
+                        <h3 id="question-text" class="text-xl sm:text-2xl font-bold text-slate-800 leading-relaxed relative z-10 pl-6"></h3>
+                    </div>
+
+                    <!-- Hint Display Box -->
+                    <div id="hint-display-box" class="hidden mb-6 bg-blue-50 border border-blue-200 p-4 rounded-xl text-blue-800 text-sm shadow-inner transition-all">
+                        <i class="ph-fill ph-lightbulb text-amber-500 mr-1 text-lg align-middle"></i> <b class="font-black align-middle">Gợi ý:</b> <span id="hint-text-display" class="align-middle"></span>
+                    </div>
+                    
+                    <!-- Options Grid -->
+                    <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                        <!-- Options injected by JS -->
+                    </div>
+
+                    <!-- Input Area cho Tự luận -->
+                    <div id="input-container" class="hidden flex flex-col items-center gap-4 mb-8">
+                        <!-- Input injected by JS -->
+                    </div>
+
+                    <button onclick="submitAnswer()" id="submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xl py-4 px-6 rounded-2xl shadow-[0_6px_0_rgb(4,120,87)] active:shadow-[0_0px_0_rgb(4,120,87)] active:translate-y-1.5 transition-all uppercase tracking-wide">
+                        Khóa Đáp Án
+                    </button>
+                </div>
+
+                <!-- SCREEN 3: RESULT -->
+                <div id="screen-result" class="screen text-center max-w-2xl mx-auto">
+                    <div class="relative inline-block mb-6 mt-4">
+                        <div class="absolute inset-0 bg-amber-400 blur-2xl opacity-60 rounded-full animate-pulse"></div>
+                        <i id="result-icon" class="ph-duotone ph-trophy text-[7rem] text-amber-500 relative z-10 drop-shadow-2xl"></i>
+                    </div>
+                    <h2 id="result-title" class="text-4xl font-black text-emerald-900 mb-2 uppercase">HOÀN THÀNH!</h2>
+                    <p class="text-slate-600 mb-8 text-lg font-medium">
+                        Nhà thám hiểm <span id="win-name" class="font-black text-emerald-700 uppercase"></span> đã kết thúc hành trình.
+                    </p>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-10">
+                        <div class="bg-amber-50 p-6 rounded-2xl border-2 border-amber-200 shadow-md">
+                            <p class="text-amber-800 font-bold text-sm uppercase tracking-widest mb-1 flex justify-center items-center gap-2"><i class="ph-fill ph-star text-lg"></i> Tổng điểm</p>
+                            <p id="final-score" class="text-5xl font-black text-amber-600">0</p>
+                            <p class="text-xs text-amber-700 mt-2 font-semibold">Tối đa 1500đ</p>
+                        </div>
+                        <div class="bg-rose-50 p-6 rounded-2xl border-2 border-rose-200 shadow-md">
+                            <p class="text-rose-800 font-bold text-sm uppercase tracking-widest mb-1 flex justify-center items-center gap-2"><i class="ph-fill ph-timer text-lg"></i> Thời gian</p>
+                            <p id="final-time" class="text-3xl font-black text-rose-600 mt-3">00:00</p>
+                        </div>
+                    </div>
+
+                    <button onclick="location.reload()" class="bg-slate-800 hover:bg-slate-900 text-white font-black text-xl py-4 px-10 rounded-2xl shadow-[0_6px_0_rgb(15,23,42)] active:shadow-[0_0px_0_rgb(15,23,42)] active:translate-y-1.5 transition-all inline-flex items-center justify-center gap-3 uppercase tracking-wide w-full sm:w-auto">
+                        <i class="ph-bold ph-arrow-counter-clockwise text-2xl"></i> Chơi lại từ đầu
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div id="feedback-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-[2rem] p-8 w-full max-w-lg text-center transform transition-transform scale-95 shadow-2xl border-4 border-slate-100 flex flex-col items-center" id="modal-content">
+            <div id="modal-icon" class="text-[5rem] mb-4 drop-shadow-md"></div>
+            <h3 id="modal-title" class="text-3xl font-black mb-3 text-slate-800"></h3>
+            
+            <div id="modal-rationale-box" class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6 w-full text-left">
+                <p id="modal-message" class="text-slate-600 text-[15px] leading-relaxed font-medium"></p>
+            </div>
+            
+            <button id="modal-btn" class="text-white font-black py-4 px-8 rounded-xl w-full transition-all uppercase tracking-widest text-lg"></button>
+        </div>
+    </div>
+
+    <script>
+        // Database câu hỏi (15 câu) - Đã bọc đủ các trường Hint
+        const quizData = [
+            {
+                q: "Tính 25% của 120.",
+                options: [
+                    { text: "30", isCorrect: true, rationale: 'Áp dụng quy tắc tìm giá trị phần trăm của một số: 120 × <span class="math-frac"><span class="num">25</span><span class="den">100</span></span> = 30.' },
+                    { text: "480", isCorrect: false, rationale: 'Bạn đang thực hiện phép chia 120 : <span class="math-frac"><span class="num">25</span><span class="den">100</span></span>. Hãy nhớ để tìm phần trăm của một số, ta dùng phép nhân.' },
+                    { text: "25", isCorrect: false, rationale: "Đây chỉ là con số phần trăm, chưa phải là kết quả của phép tính." },
+                    { text: "40", isCorrect: false, rationale: 'Kết quả chưa chính xác. Hãy thiết lập phép tính 120 × <span class="math-frac"><span class="num">25</span><span class="den">100</span></span>.' }
+                ],
+                hint: 'Để tìm m% của số a, ta lấy số a nhân với m rồi chia cho 100.'
+            },
+            {
+                q: "Tìm một số biết 30% của nó bằng 60.",
+                options: [
+                    { text: "200", isCorrect: true, rationale: 'Áp dụng quy tắc tìm một số khi biết giá trị phần trăm: 60 : <span class="math-frac"><span class="num">30</span><span class="den">100</span></span> = 200.' },
+                    { text: "18", isCorrect: false, rationale: "Đây là kết quả của phép nhân 60 × 30%. Bài toán yêu cầu tìm số ban đầu (100%), nên ta phải dùng phép chia." },
+                    { text: "50", isCorrect: false, rationale: "Kết quả chưa chính xác. Hãy thử lại với phép chia: 60 chia cho 30 rồi nhân 100." },
+                    { text: "180", isCorrect: false, rationale: "Bạn tính sai rồi. Hãy chắc chắn áp dụng đúng công thức chia cho tỉ số phần trăm." }
+                ],
+                hint: 'Khi biết m% của một số là a, ta tìm số đó bằng phép tính a : <span class="math-frac"><span class="num">m</span><span class="den">100</span></span>.'
+            },
+            {
+                q: "Một lớp học có 40 học sinh, trong đó số học sinh nữ chiếm 60%. Hỏi lớp học đó có bao nhiêu học sinh nữ?",
+                options: [
+                    { text: "24 học sinh", isCorrect: true, rationale: 'Số học sinh nữ là 60% của 40 học sinh. Ta tính: 40 × <span class="math-frac"><span class="num">60</span><span class="den">100</span></span> = 24.' },
+                    { text: "16 học sinh", isCorrect: false, rationale: "16 là số học sinh nam (chiếm 40% của lớp), không phải số học sinh nữ." },
+                    { text: "20 học sinh", isCorrect: false, rationale: "Nếu là 20 học sinh thì tương ứng với 50%, không khớp với giả thiết 60%." },
+                    { text: "66 học sinh", isCorrect: false, rationale: "Số học sinh nữ không thể lớn hơn tổng số học sinh của cả lớp được." }
+                ],
+                hint: "Đây là bài toán tìm giá trị phần trăm của một số. Em cần tìm 60% của 40."
+            },
+            {
+                q: "Một cửa hàng thời trang giảm giá 20% cho tất cả sản phẩm. Một chiếc áo được giảm giá 50.000 đồng. Hỏi giá bán ban đầu của chiếc áo đó là bao nhiêu?",
+                options: [
+                    { text: "250.000 đồng", isCorrect: true, rationale: 'Ta biết 20% giá trị chiếc áo tương ứng với 50.000 đồng. Giá ban đầu là 50.000 : <span class="math-frac"><span class="num">20</span><span class="den">100</span></span> = 250.000 đồng.' },
+                    { text: "10.000 đồng", isCorrect: false, rationale: "Bạn đang làm phép nhân (50.000 × 20%) thay vì phép chia. 50.000đ ứng với 20% rồi." },
+                    { text: "200.000 đồng", isCorrect: false, rationale: "Đây là giá bán SAU KHI đã giảm giá (250.000 - 50.000). Đề bài hỏi giá ban đầu cơ." },
+                    { text: "100.000 đồng", isCorrect: false, rationale: "Kết quả tính toán chưa chính xác. Hãy lấy 50.000 chia cho 20 rồi nhân 100." }
+                ],
+                hint: "Đề bài cho biết 20% của giá áo là 50.000 đồng. Em hãy tìm giá trị ban đầu (tức là 100%)."
+            },
+            {
+                q: "Tính 15% của 2 km. (Chọn đáp án có đơn vị đo là mét)",
+                options: [
+                    { text: "300 m", isCorrect: true, rationale: 'Trước tiên đổi 2 km = 2000 m. Sau đó tính 15% của 2000 m là: 2000 × <span class="math-frac"><span class="num">15</span><span class="den">100</span></span> = 300 m.' },
+                    { text: "30 m", isCorrect: false, rationale: "Kết quả bị thiếu một chữ số 0. Hãy kiểm tra lại bước đổi đơn vị từ km sang m." },
+                    { text: "3000 m", isCorrect: false, rationale: "Kết quả này (3000m = 3km) lớn hơn cả tổng quãng đường 2 km ban đầu nên vô lí." },
+                    { text: "0,3 m", isCorrect: false, rationale: "Nếu không đổi đơn vị, kết quả 0,3 mang đơn vị là km. Đổi sang mét phải nhân 1000." }
+                ],
+                hint: "Đừng quên đổi 2 km ra mét (1km = 1000m) trước khi thực hiện phép tính phần trăm nhé!"
+            },
+            {
+                q: "Số học sinh giỏi của lớp 6A là 12 em, chiếm 30% số học sinh cả lớp. Hỏi lớp 6A có tất cả bao nhiêu học sinh?",
+                options: [
+                    { text: "40 học sinh", isCorrect: true, rationale: 'Biết 30% số học sinh của lớp là 12 em. Tổng số học sinh là 12 : <span class="math-frac"><span class="num">30</span><span class="den">100</span></span> = 40.' },
+                    { text: "36 học sinh", isCorrect: false, rationale: "Kết quả chưa đúng. Bạn tính sai phép chia rồi." },
+                    { text: "28 học sinh", isCorrect: false, rationale: "Số lượng này quá nhỏ. Nếu 30% là 12 thì 100% phải lớn hơn nhiều." },
+                    { text: "30 học sinh", isCorrect: false, rationale: "Nếu có 30 học sinh thì 30% sẽ là 9 học sinh, không khớp với giả thiết bài toán." }
+                ],
+                hint: "Bài toán cho giá trị của một phần (30% tương ứng 12 em) và yêu cầu tìm tổng thể (100%). Dùng phép chia nhé."
+            },
+            {
+                q: "Bác Năm gửi tiết kiệm 50 triệu đồng với lãi suất 6% một năm. Hỏi sau một năm, bác Năm nhận được bao nhiêu tiền lãi?",
+                options: [
+                    { text: "3 triệu đồng", isCorrect: true, rationale: 'Số tiền lãi sau một năm là 6% của 50 triệu đồng. Tính: 50 × <span class="math-frac"><span class="num">6</span><span class="den">100</span></span> = 3 triệu.' },
+                    { text: "53 triệu đồng", isCorrect: false, rationale: "Đây là TỔNG cả tiền gốc và tiền lãi. Câu hỏi chỉ hỏi SỐ TIỀN LÃI bác Năm nhận được thôi." },
+                    { text: "30 triệu đồng", isCorrect: false, rationale: "Bạn tính sai phép nhân, dư mất một số 0 rồi." },
+                    { text: "6 triệu đồng", isCorrect: false, rationale: "Đây chỉ là con số của phần trăm lãi suất chứ không phải số tiền." }
+                ],
+                hint: "Tiền lãi nhận được bằng số tiền gốc nhân với phần trăm lãi suất."
+            },
+            {
+                q: "Lớp 6B thu được 45 kg giấy vụn và như vậy đã đạt 90% chỉ tiêu được giao. Hỏi chỉ tiêu thu gom giấy ban đầu của lớp 6B là bao nhiêu?",
+                options: [
+                    { text: "50 kg", isCorrect: true, rationale: 'Biết 90% chỉ tiêu là 45 kg. Chỉ tiêu của lớp (100%) là: 45 : <span class="math-frac"><span class="num">90</span><span class="den">100</span></span> = 50 kg.' },
+                    { text: "40,5 kg", isCorrect: false, rationale: "Kết quả này là do lấy 45 × 90%, phương pháp này sai vì 45 kg CHƯA PHẢI là tổng chỉ tiêu." },
+                    { text: "55 kg", isCorrect: false, rationale: "Hãy làm lại phép chia 45 cho 90 rồi nhân 100 nhé." },
+                    { text: "100 kg", isCorrect: false, rationale: "Nếu chỉ tiêu là 100 kg thì 90% sẽ là 90 kg, không khớp với con số 45 kg đề bài cho." }
+                ],
+                hint: "Bài này giống như việc em đi tìm một số khi biết 90% của số đó bằng 45."
+            },
+            {
+                q: "Tìm khối lượng của một quả dưa hấu, biết 75% khối lượng quả dưa đó là 3 kg.",
+                options: [
+                    { text: "4 kg", isCorrect: true, rationale: 'Áp dụng quy tắc tìm một số khi biết phần trăm, khối lượng quả dưa là 3 : <span class="math-frac"><span class="num">75</span><span class="den">100</span></span> = 4 kg.' },
+                    { text: "2,25 kg", isCorrect: false, rationale: "Bạn đang lấy 3 nhân với 75%. Chú ý rằng 3kg chỉ là một phần của quả dưa chứ không phải toàn bộ quả dưa." },
+                    { text: "5 kg", isCorrect: false, rationale: "Bạn tính nhầm phép chia rồi. 3 : 75 = 0.04, nhân 100 là 4." },
+                    { text: "3,75 kg", isCorrect: false, rationale: "Phép tính này không mang lại kết quả đúng với lý thuyết đã học." }
+                ],
+                hint: "3 kg tương ứng với 75%, vậy 100% quả dưa sẽ là một phép tính CHIA."
+            },
+            {
+                q: "Một cuốn sách có 200 trang. Ngày đầu đọc 25%, ngày hai đọc 30%. Hỏi còn lại bao nhiêu trang chưa đọc?",
+                options: [
+                    { text: "90 trang", isCorrect: true, rationale: 'Tổng phần trăm đã đọc: 25% + 30% = 55%. Phần trăm chưa đọc: 100% - 55% = 45%. Số trang chưa đọc: 200 × <span class="math-frac"><span class="num">45</span><span class="den">100</span></span> = 90 trang.' },
+                    { text: "110 trang", isCorrect: false, rationale: "110 là số trang mà bạn ấy ĐÃ ĐỌC (200 × 55%), chứ không phải số trang chưa đọc." },
+                    { text: "50 trang", isCorrect: false, rationale: "Đây mới chỉ là số trang bạn ấy đọc được trong ngày thứ nhất (200 × 25%)." },
+                    { text: "60 trang", isCorrect: false, rationale: "Đây mới chỉ là số trang bạn ấy đọc được trong ngày thứ hai (200 × 30%)." }
+                ],
+                hint: "Hãy tính TỔNG số phần trăm đã đọc, sau đó lấy 100% trừ đi để tìm phần trăm CHƯA ĐỌC. Cuối cùng mới nhân với 200 trang."
+            },
+            // --- THÊM 5 CÂU TỰ LUẬN Ở ĐÂY ---
+            {
+                type: "input",
+                q: "Lớp 6C có 45 học sinh, trong đó số học sinh nam chiếm 40%. Hỏi lớp có bao nhiêu học sinh nam?",
+                correctAnswer: 18,
+                unit: "học sinh",
+                rationale: 'Số học sinh nam là 40% của 45. Tính: 45 × <span class="math-frac"><span class="num">40</span><span class="den">100</span></span> = 18 học sinh.',
+                hint: "Đây là bài toán tìm giá trị phần trăm của một số. Em cần tìm 40% của 45."
+            },
+            {
+                type: "input",
+                q: "Tìm một số biết 25% của nó là 50.",
+                correctAnswer: 200,
+                unit: "",
+                rationale: 'Biết 25% của một số là 50. Ta làm phép chia: 50 : <span class="math-frac"><span class="num">25</span><span class="den">100</span></span> = 200.',
+                hint: "Em hãy lấy 50 chia cho tỉ số phần trăm 25% nhé."
+            },
+            {
+                type: "input",
+                q: "Tỉ số phần trăm của 15 và 60 là bao nhiêu? (Chỉ điền số, không điền kí hiệu %)",
+                correctAnswer: 25,
+                unit: "%",
+                rationale: 'Tỉ số phần trăm là: (15 × 100 / 60)% = 25%.',
+                hint: "Lấy số thứ nhất nhân 100 rồi chia cho số thứ hai."
+            },
+            {
+                type: "input",
+                q: "Giá một chiếc cặp là 200.000 đồng. Cửa hàng giảm giá 15%. Hỏi số tiền được giảm là bao nhiêu?",
+                correctAnswer: 30000,
+                unit: "đồng",
+                rationale: 'Số tiền giảm giá là 15% của 200.000đ. Tính: 200.000 × <span class="math-frac"><span class="num">15</span><span class="den">100</span></span> = 30.000 đồng.',
+                hint: "Tìm 15% của 200.000."
+            },
+            {
+                type: "input",
+                q: "Bạn Bình đã đọc được 120 trang sách, tương ứng với 30% tổng số trang. Hỏi quyển sách dày bao nhiêu trang?",
+                correctAnswer: 400,
+                unit: "trang",
+                rationale: '120 trang ứng với 30% quyển sách. Tổng số trang sách là: 120 : <span class="math-frac"><span class="num">30</span><span class="den">100</span></span> = 400 trang.',
+                hint: "Biết 30% của quyển sách là 120 trang. Hãy tìm tổng số trang (100%) bằng phép chia."
+            }
+        ];
+
+        // Shuffle the options for multiple choice questions
+        quizData.forEach(q => {
+            if (q.options) {
+                q.options.sort(() => Math.random() - 0.5);
+            }
+        });
+
+        // State Variables
+        let currentQIndex = 0;
+        let score = 0;
+        let attemptsInCurrentQ = 0;
+        let hintUsedInCurrentQ = false;
+        
+        let timeLeft = 15 * 60; // Tăng lên 15 phút cho 15 câu hỏi
+        let timerInterval = null;
+        let timeUsed = 0;
+
+        // UI Helpers
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateScore(points) {
+            score += points;
+            const scoreEl = document.getElementById('score');
+            scoreEl.textContent = score;
+            
+            // Animation
+            const box = document.getElementById('score-box');
+            box.classList.add('scale-110', 'bg-amber-400/40');
+            setTimeout(() => box.classList.remove('scale-110', 'bg-amber-400/40'), 300);
+        }
+
+        // Custom Modal
+        function showFeedback(isCorrect, title, message, btnText, callback) {
+            const modal = document.getElementById('feedback-modal');
+            const icon = document.getElementById('modal-icon');
+            const btn = document.getElementById('modal-btn');
+            
+            if (isCorrect) {
+                icon.innerHTML = '<i class="ph-fill ph-check-circle text-emerald-500 animate-bounce"></i>';
+                btn.className = "bg-emerald-500 hover:bg-emerald-600 text-white font-black py-4 px-8 rounded-xl w-full transition-all uppercase tracking-widest shadow-[0_4px_0_rgb(16,185,129)] active:translate-y-1 active:shadow-none";
+            } else {
+                icon.innerHTML = '<i class="ph-fill ph-warning-circle text-rose-500 animate-pulse"></i>';
+                btn.className = "bg-rose-500 hover:bg-rose-600 text-white font-black py-4 px-8 rounded-xl w-full transition-all uppercase tracking-widest shadow-[0_4px_0_rgb(225,29,72)] active:translate-y-1 active:shadow-none";
+            }
+
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').innerHTML = message;
+            btn.textContent = btnText;
+
+            modal.classList.remove('hidden');
+            btn.onclick = () => {
+                modal.classList.add('hidden');
+                if (callback) callback();
+            };
+        }
+
+        // Timer Logic
+        function startTimer() {
+            document.getElementById('timer').textContent = formatTime(timeLeft);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timeUsed++;
+                document.getElementById('timer').textContent = formatTime(timeLeft);
+
+                // Warning at 1 minute
+                if (timeLeft <= 60 && timeLeft > 0) {
+                    const tBox = document.getElementById('timer-box');
+                    tBox.classList.add('bg-rose-500/40', 'border-rose-500');
+                    if (timeLeft % 2 === 0) tBox.classList.add('scale-105');
+                    else tBox.classList.remove('scale-105');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    endGame(false); // Time out
+                }
+            }, 1000);
+        }
+
+        // Flow logic
+        function startGame() {
+            const name = document.getElementById('player-name').value.trim();
+            if (!name) {
+                alert("Hãy nhập tên của bạn trước khi bắt đầu!");
+                return;
+            }
+            document.getElementById('display-name').textContent = name;
+            document.getElementById('win-name').textContent = name;
+            
+            showScreen('screen-theory');
+        }
+
+        function startQuiz() {
+            document.getElementById('main-header').classList.remove('hidden');
+            
+            startTimer();
+            loadQuestion();
+            showScreen('screen-game');
+        }
+
+        function loadQuestion() {
+            attemptsInCurrentQ = 0;
+            hintUsedInCurrentQ = false;
+            
+            const qData = quizData[currentQIndex];
+            
+            document.getElementById('question-counter').textContent = `Thử thách ${currentQIndex + 1}/${quizData.length}`;
+            document.getElementById('question-text').innerHTML = qData.q;
+            
+            // Reset Hint UI
+            document.getElementById('hint-badge').classList.add('hidden');
+            document.getElementById('hint-display-box').classList.add('hidden');
+            document.getElementById('use-hint-btn').classList.remove('hidden');
+            
+            // Progress Bar
+            const progress = (currentQIndex / quizData.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            const optionsContainer = document.getElementById('options-container');
+            const inputContainer = document.getElementById('input-container');
+
+            if (qData.type === "input") {
+                // CÂU HỎI TỰ LUẬN (Điền đáp án)
+                optionsContainer.classList.add('hidden');
+                inputContainer.classList.remove('hidden');
+                
+                inputContainer.innerHTML = `
+                    <div class="flex items-center gap-3 justify-center bg-emerald-50 p-6 rounded-2xl border-2 border-emerald-100 shadow-inner w-full sm:w-auto">
+                        <input type="number" id="input-answer" class="w-40 h-16 text-center border-4 border-emerald-200 rounded-xl font-black text-3xl focus:border-emerald-500 focus:outline-none text-emerald-900 shadow-sm" placeholder="?">
+                        <span class="text-2xl font-bold text-slate-600">${qData.unit || ''}</span>
+                    </div>
+                `;
+                
+                // Tự động focus vào ô nhập liệu
+                setTimeout(() => document.getElementById('input-answer').focus(), 100);
+                
+            } else {
+                // CÂU HỎI TRẮC NGHIỆM
+                inputContainer.classList.add('hidden');
+                optionsContainer.classList.remove('hidden');
+                optionsContainer.innerHTML = '';
+
+                qData.options.forEach((opt, index) => {
+                    const label = document.createElement('label');
+                    label.className = "cursor-pointer relative block";
+                    label.innerHTML = `
+                        <input type="radio" name="quiz-option" value="${index}" class="hidden">
+                        <div class="option-card bg-white border-2 border-slate-200 rounded-xl p-5 pl-12 text-slate-700 font-bold text-lg hover:border-emerald-300">
+                            ${opt.text}
+                            <i class="ph-fill ph-check-circle absolute top-1/2 left-4 -translate-y-1/2 text-2xl check-icon"></i>
+                        </div>
+                    `;
+                    optionsContainer.appendChild(label);
+                });
+            }
+        }
+
+        function useHint() {
+            if (hintUsedInCurrentQ) return;
+            
+            const qData = quizData[currentQIndex];
+            hintUsedInCurrentQ = true;
+            
+            // Cập nhật UI
+            document.getElementById('use-hint-btn').classList.add('hidden');
+            document.getElementById('hint-badge').classList.remove('hidden');
+            
+            const hintDisplay = document.getElementById('hint-display-box');
+            hintDisplay.classList.remove('hidden');
+            
+            // Fixed lỗi undefined bằng fallback an toàn và gán bằng innerHTML
+            const hintTextSafe = qData.hint || "Hãy xem lại công thức ở Bản Đồ Kiến Thức nhé!";
+            document.getElementById('hint-text-display').innerHTML = hintTextSafe;
+        }
+
+        function submitAnswer() {
+            const qData = quizData[currentQIndex];
+            let isCorrect = false;
+            let rationaleStr = "";
+
+            // Kiểm tra phân loại câu hỏi (Tự luận hay Trắc nghiệm)
+            if (qData.type === "input") {
+                const inputVal = document.getElementById('input-answer').value.trim();
+                if (inputVal === "") {
+                    alert("Bạn phải điền đáp án trước khi khóa!");
+                    return;
+                }
+                const parsedVal = parseFloat(inputVal.replace(',', '.')); // Xử lý dấu phẩy thập phân
+                if (parsedVal === qData.correctAnswer) {
+                    isCorrect = true;
+                    rationaleStr = qData.rationale; // Chỉ hiện đáp án đầy đủ khi đúng
+                } else {
+                    // Cố tình giấu lời giải thích khi làm sai để hs tự làm lại
+                    rationaleStr = "Kết quả bạn tính chưa đúng. Hãy lấy nháp ra kiểm tra lại các bước tính toán nhé!";
+                }
+            } else {
+                const selectedRadio = document.querySelector('input[name="quiz-option"]:checked');
+                if (!selectedRadio) {
+                    alert("Bạn phải chọn 1 đáp án trước khi khóa!");
+                    return;
+                }
+                const selectedIndex = parseInt(selectedRadio.value);
+                const selectedOption = qData.options[selectedIndex];
+                
+                isCorrect = selectedOption.isCorrect;
+                rationaleStr = selectedOption.rationale;
+                
+                // Nếu sai, bỏ chọn đáp án hiện tại để thử lại
+                if (!isCorrect) selectedRadio.checked = false;
+            }
+
+            const hintTextSafe = qData.hint || "Hãy xem lại công thức ở Bản Đồ Kiến Thức nhé!";
+
+            if (isCorrect) {
+                // XỬ LÝ KHI ĐÚNG
+                let penalty = (attemptsInCurrentQ * 30) + (hintUsedInCurrentQ ? 20 : 0);
+                const points = Math.max(10, 100 - penalty);
+                
+                updateScore(points);
+
+                let msg = `<span class="text-emerald-600 font-black mb-3 block text-xl">+${points} Điểm</span>`;
+                msg += `<div class="text-slate-700 leading-relaxed text-left"><b>Lời giải:</b> ${rationaleStr}</div>`;
+
+                const isLast = currentQIndex === quizData.length - 1;
+
+                showFeedback(true, "Tuyệt vời!", msg, isLast ? "Hoàn thành" : "Thử thách tiếp theo", () => {
+                    if (isLast) {
+                        endGame(true);
+                    } else {
+                        currentQIndex++;
+                        loadQuestion();
+                    }
+                });
+
+            } else {
+                // XỬ LÝ KHI SAI
+                attemptsInCurrentQ++;
+                useHint(); // Tự động bung gợi ý
+                
+                let msg = `<div class="mb-4 text-slate-700 leading-relaxed text-left"><b>Nhận xét:</b> ${rationaleStr || 'Rất tiếc, chưa chính xác!'}</div>`;
+                msg += `<div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-amber-800 text-sm shadow-sm text-left"><i class="ph-fill ph-lightbulb text-amber-500 mr-1 text-lg align-middle"></i> <b class="align-middle">Gợi ý:</b> <span class="align-middle">${hintTextSafe}</span></div>`;
+                
+                showFeedback(false, "Chưa chính xác!", msg, "Làm lại câu này", null);
+            }
+        }
+
+        function endGame(isSuccess) {
+            clearInterval(timerInterval);
+            document.getElementById('main-header').classList.add('hidden');
+            
+            document.getElementById('progress-bar').style.width = `100%`;
+            
+            if (!isSuccess) {
+                document.getElementById('result-title').textContent = "HẾT THỜI GIAN!";
+                document.getElementById('result-title').classList.replace('text-emerald-900', 'text-rose-700');
+                document.getElementById('result-icon').classList.replace('ph-trophy', 'ph-hourglass-high');
+                document.getElementById('result-icon').classList.replace('text-amber-500', 'text-rose-500');
+            }
+
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-time').textContent = formatTime(timeUsed);
+            
+            showScreen('screen-result');
+        }
+    </script>
+</body>
+</html>
